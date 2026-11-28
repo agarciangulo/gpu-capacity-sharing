@@ -1,0 +1,30 @@
+{
+  "experiment": "iGniter Figure 11, VGG-19 colocated with SSD",
+  "paper": "https://arxiv.org/abs/2211.01713",
+  "repository": "https://github.com/icloud-ecnu/igniter",
+  "hardware": "NVIDIA V100 on EC2 p3.2xlarge, per the iGniter paper",
+  "batch_size_source": "iGniter README Experiment 1: both models use batch size 3. The workbook has no batch column.",
+  "pairing": "README Experiment 1 allocates 20, 40, 60, and 80 percent of the GPU to VGG-19 and the remainder to SSD. Figure11_VGG.xlsx and Figure11_SSD.xlsx are paired on that complementary split.",
+  "primary_latency_interpretation": "Figure11_VGG.xlsx names its second column SLO. The figure script plots that column as inference latency beside gpu-lets+ and iGniter, and those predictors track it. This table treats that column as observed VGG-19 latency. Service-level targets come from the paper, not from this header.",
+  "fifth_column": "Both workbooks end with an unlabeled column. getFigure11.py drops it before plotting. It is preserved and not used as a latency or an error bar.",
+  "latency_targets_ms": {
+    "source": "iGniter paper Table III",
+    "App1": {"VGG-19": 20, "SSD": 25},
+    "App2": {"VGG-19": 30, "SSD": 40},
+    "App3": {"VGG-19": 40, "SSD": 55}
+  },
+  "files": [
+    {
+      "file": "Figure11_VGG.xlsx",
+      "source_url": "https://raw.githubusercontent.com/icloud-ecnu/igniter/main/i-Gniter/Experiments/Figure11_VGG.xlsx",
+      "sha256": "1a2c8a26f7e2e37e55148455bfb6c25f5d3e9acd8aebf9e45be0ecda80bd46f0",
+      "bytes": 8821
+    },
+    {
+      "file": "Figure11_SSD.xlsx",
+      "source_url": "https://raw.githubusercontent.com/icloud-ecnu/igniter/main/i-Gniter/Experiments/Figure11_SSD.xlsx",
+      "sha256": "222300f88e4fb27e13db7113c7c938c4c749a79c3e523ec7c2616ca775c4c81f",
+      "bytes": 8815
+    }
+  ]
+}

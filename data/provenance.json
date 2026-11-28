@@ -1,0 +1,25 @@
+{
+  "source_repository": "https://github.com/nba556677go/KACE-artifact",
+  "paper": "https://doi.org/10.1145/3698038.3698555",
+  "hardware": "NVIDIA Tesla V100 32 GB, per upstream README",
+  "measurement_parser": "https://github.com/nba556677go/KACE-artifact/blob/main/utils/parse_util.py",
+  "units": "Processed items per second. Tuple order is primary LS, secondary BE.",
+  "baseline_choice": "May 22 solo baseline paired with May 20 inference sharing measurements. Baseline-date sensitivity is a planned follow-up.",
+  "retrieved_date": "2026-11-27",
+  "files": [
+    {
+      "file": "0520_inf-inf_share_steps_stage2.csv",
+      "source_url": "https://raw.githubusercontent.com/nba556677go/KACE-artifact/main/output/shared_throughput/0520_inf-inf_share_steps_stage2.csv",
+      "upstream_blob_sha": "3edb4ebb4525e27fb773378a4462f525e284405e",
+      "sha256": "44b3c0e4ff0ec9cd437a2d51901aaf451218efd96107e501f80a979f0e329b6b",
+      "bytes": 64493
+    },
+    {
+      "file": "0522baseline_steps_stage2.csv",
+      "source_url": "https://raw.githubusercontent.com/nba556677go/KACE-artifact/main/output/shared_throughput/0522baseline_steps_stage2.csv",
+      "upstream_blob_sha": "2c481bcb7bbfe0a595d5de18d756f631b313fa0f",
+      "sha256": "497fba4a19318cc6038f2fd1d9384ff2b73ed8db5f43ab1d493fb59939ce67cc",
+      "bytes": 2388
+    }
+  ]
+}

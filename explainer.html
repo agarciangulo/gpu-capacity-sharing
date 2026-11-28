@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spare GPU capacity — team explainer</title>
+<style>
+  :root {
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #d9d2c5;
+    --paper: #f6f3ed;
+    --card: #fffdf9;
+    --accent: #0f5c56;
+    --accent-soft: #e5f2f0;
+    --fail: #8f3d24;
+    --fail-soft: #f8ebe6;
+    --warn: #8a5a12;
+    --warn-soft: #f8f0e0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.5 "Segoe UI", "Helvetica Neue", sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 40px 24px 72px; }
+  .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 650; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 40px; line-height: 1.12; font-weight: 600; margin: 8px 0 16px; max-width: 18ch; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 600; margin: 48px 0 8px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  p { max-width: 68ch; }
+  .lede { font-size: 19px; }
+  ol.thread { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: step; }
+  ol.thread li { background: var(--card); border: 1px solid var(--line); padding: 14px 16px 14px 58px; margin-top: 10px; position: relative; }
+  ol.thread li::before { counter-increment: step; content: counter(step); position: absolute; left: 16px; top: 14px; font-family: Georgia, serif; color: var(--accent); font-size: 22px; }
+  .bridge { margin-top: 16px; padding: 14px 16px; background: var(--warn-soft); border: 1px solid #e4d3b0; }
+  .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .source, .chart-wrap, .controls, .outcomes { background: var(--card); border: 1px solid var(--line); padding: 18px; }
+  .source ul { margin: 8px 0 0; padding-left: 18px; }
+  .chart-head { display: flex; justify-content: space-between; gap: 16px; align-items: end; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+  .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+  .row { display: grid; grid-template-columns: 108px 1fr 72px; gap: 10px; align-items: center; margin: 10px 0; }
+  .track { position: relative; height: 22px; background: #efeae2; }
+  .bar { height: 22px; }
+  .bar.vgg { background: var(--accent); }
+  .bar.ssd { background: #c4b49a; }
+  .target { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fail); }
+  .ms { font-variant-numeric: tabular-nums; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+  .pair article { border: 1px solid var(--line); padding: 12px; background: var(--paper); }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 7px; margin-top: 8px; margin-right: 4px; }
+  .ok { background: var(--accent-soft); color: var(--accent); }
+  .bad { background: var(--fail-soft); color: var(--fail); }
+  .sandbox { display: grid; grid-template-columns: 280px 1fr; gap: 18px; margin-top: 12px; }
+  label { display: block; font-size: 14px; margin: 12px 0 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .readout { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 650; }
+  select { font: inherit; padding: 6px 8px; background: var(--paper); border: 1px solid var(--line); width: 100%; }
+  .policy { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .policy:last-child { border-bottom: 0; padding-bottom: 0; }
+  .policy h3 { margin: 0; }
+  .share { font-family: Georgia, serif; font-size: 22px; margin: 4px 0; }
+  .note { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  @media (max-width: 800px) {
+    h1 { font-size: 32px; }
+    .sources, .sandbox, .pair { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">AI for Operations · team explainer</p>
+  <h1>When can we sell spare room on a busy GPU?</h1>
+  <p class="lede">A customer’s workload can be running on a GPU and still leave some processing capacity unused. A provider may be able to sell part of that headroom to a secondary customer while protecting the primary workload.</p>
+  <p>At each decision point the provider forecasts upcoming utilization and chooses a GPU allocation for the secondary customer. This page illustrates the implemented decision rule. Evaluation on the Alibaba trace is still pending.</p>
+  <p>The 15-minute offer is an experimental design choice. The history is stored in five-minute intervals, and this forecast looks three intervals ahead. A longer commercial contract could still use rolling forecasts and interruptible allocations.</p>
+
+  <h2>How would one sharing decision work?</h2>
+  <p>Suppose the forecast of upcoming peak utilization is 55%.</p>
+  <ol class="thread">
+    <li>The forecast is 55%.</li>
+    <li>Add the 10-point cushion: 65%.</li>
+    <li>The tested primary allocations are 20%, 40%, 60%, and 80%. The smallest that covers 65% is 80%.</li>
+    <li>The secondary workload is offered the remainder, 20%.</li>
+  </ol>
+  <p>The cushion and the mapping from utilization to allocation are assumptions in this illustration. The mapping treats a utilization percent and an allocation percent as comparable, even though they were measured in different settings. The lab then checks performance: at an 80% primary allocation, the primary running time is about 7.9 ms, inside the 20 ms latency limit, so the allocation remains eligible. After the 15 minutes, the observed peak is compared with that 80%. It is not used to choose the allocation.</p>
+  <p>The secondary workload, given the remaining 20%, takes about 40.6 ms, past a 25 ms latency limit. That miss matters, but it does not withdraw the offer. Only the primary latency limit decides eligibility. The secondary miss is reported as a consequence of the decision.</p>
+  <div class="bridge">The forecast predicts utilization. A forecast can equal 20, 40, 60, or 80, or any other percent. The decision rule is what selects an allocation, and only from the allocations the lab tested.</div>
+
+  <h2>What information supports that decision?</h2>
+  <p>Two public sources answer different parts of the same decision, and the selling rule is what joins them.</p>
+  <div class="sources">
+    <article class="source">
+      <h3>Alibaba: how busy will the GPU be?</h3>
+      <p>A week of production GPUs, already averaged into five-minute intervals. The history includes processor utilization and memory use. It supplies the forecast.</p>
+    </article>
+    <article class="source">
+      <h3>iGniter: how long did sharing take?</h3>
+      <p>A lab measurement of two programs sharing one GPU at a few fixed allocations. It supplies the running times used as the performance check. It is a table, not a forecast.</p>
+    </article>
+  </div>
+  <div class="bridge">
+    <strong>Limits that belong with these sources.</strong>
+    The Alibaba week records utilization. It does not record what happened when a second customer was added. Some Alibaba files include language-model timing, such as time to first token, but those numbers describe the service as it was already running. They are not a before-and-after of selling a share. The lab times are for one pair of vision programs on one chip. A utilization forecast is not a latency forecast, and a lab allocation that met its latency limit is not a promise about an Alibaba customer.
+  </div>
+
+  <h2>How do we produce the forecast?</h2>
+  <p>The forecast is the number the decision needs first: one estimate of peak utilization over the next 15 minutes. Producing it takes a training step and, later, a prediction step. Both use the past hour of a GPU. They differ in whether the following 15 minutes are already known.</p>
+  <p>During training, the week is already over, and only its earlier portion is used. At 2:00 p.m. the model is shown 1:00 to 2:00. The next three five-minute intervals are known as well. If they were 40%, 55%, and 30%, the correct answer is 55%, the highest of the three. The model makes a prediction, compares it with that answer, and adjusts. Rows whose future intervals cross out of the training period are removed, so the model cannot study an answer that falls after the cutoff. The middle slice of the week is held for reporting. The last slice is the test.</p>
+  <p>When it is time to decide, the model is no longer adjusted. It sees only the last hour and returns one percent: its estimate of the highest of the next three five-minute averages. The customers in the Alibaba history are already running workloads on the GPU. This forecast is a separate calculation about those utilization histories. It does not rerun a customer’s workload.</p>
+  <p>The model is trained toward a high estimate, so that it sits above the eventual peak more often than an average would. Two simpler forecasts are kept beside it for the evaluation: repeat the latest five-minute reading, and repeat the highest reading from the past hour. Those are forecast baselines. They answer whether the model’s utilization forecast is any good. They do not choose a GPU allocation.</p>
+
+  <h2>How do sharing measurements inform the allocation?</h2>
+  <p>Once the forecast and the cushion say how much of the GPU the primary workload must keep, the provider still needs to know whether that allocation keeps the workload inside a latency limit. The lab supplies that check for two programs. VGG-19 labels the main object in a photo and stands in for the primary workload. SSD finds several objects and draws a box around each; it stands in for the secondary workload. They were run together with the primary program given 20%, 40%, 60%, or 80% of the GPU, and the secondary program given the rest. The chart shows the measured running time at each of those shared allocations. It does not show either program running alone.</p>
+  <p id="chartIntro"></p>
+  <div class="chart-wrap">
+    <div class="chart-head">
+      <div>
+        <h3>Measured running time at each shared allocation</h3>
+        <p class="note">Source: iGniter Figure 11. The primary column in the workbook is labeled SLO; the published figure plots those values as running time, and that is how this chart reads them.</p>
+      </div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#0f5c56"></i>VGG-19, primary</span>
+        <span><i class="swatch" style="background:#c4b49a"></i>SSD, secondary</span>
+      </div>
+    </div>
+    <div id="chart"></div>
+    <div class="pair" id="cards"></div>
+  </div>
+  <p>An allocation can be offered only when the primary running time is within the primary latency limit. The secondary limit is scored afterward.</p>
+
+  <h2>How do the alternative policies compare?</h2>
+  <p>The forecast baselines ask whether the utilization forecast was accurate. The policies below ask a different question: given a forecast, or given only the latest reading, how much secondary capacity would the provider have offered, and how would that offer have looked afterward?</p>
+  <p>Exclusive allocation sells nothing. Fixed allocation offers a predetermined 20% to the secondary workload when the latest utilization is below 60% and that allocation meets the primary latency limit. Forecast allocation is the rule in the worked example: add the cushion, keep the smallest tested primary allocation that covers the total and meets the primary latency limit, and offer the remainder. All three see the same forecast and the same lab table. None of them is allowed to use the utilization that arrives after the decision.</p>
+  <p>The controls illustrate that rule for one hand-set situation. The Python simulation applies the same rule to each held-out forecast row. The project also contains an assignment optimizer, which places competing secondary jobs across several GPUs using measured throughput. These controls do not run that optimizer, and they do not train the forecast.</p>
+  <div class="sandbox">
+    <form class="controls" id="controls">
+      <label for="slo">Primary latency limit</label>
+      <select id="slo">
+        <option value="20">20 ms for the primary workload, 25 ms reported for the secondary</option>
+        <option value="30">30 ms for the primary workload, 40 ms reported for the secondary</option>
+        <option value="40">40 ms for the primary workload, 55 ms reported for the secondary</option>
+      </select>
+      <label for="latest">Latest five-minute utilization <span class="readout" id="latestOut"></span></label>
+      <input id="latest" type="range" min="0" max="100" value="70">
+      <label for="forecast">Forecast of the upcoming 15-minute peak <span class="readout" id="forecastOut"></span></label>
+      <input id="forecast" type="range" min="0" max="100" value="55">
+      <label for="actual">Observed peak after the decision <span class="readout" id="actualOut"></span></label>
+      <input id="actual" type="range" min="0" max="100" value="70">
+    </form>
+    <div class="outcomes" id="outcomes"></div>
+  </div>
+
+  <h2>What has been implemented, and what will the evaluation establish?</h2>
+  <p>The lab table, the selling rule, and the forecast program are in the project. The forecast program has not yet been run on the Alibaba week, so there is no test result to quote. When that file is in place, the evaluation has two separate questions.</p>
+  <p>For the forecast, the test asks how often the real 15-minute peak exceeds the forecast, by how much, and how much headroom the forecast leaves unused. A forecast that is rarely exceeded can still be a poor commercial forecast if it is so high that almost nothing is sold. The latest-reading baseline and the past-hour maximum answer that accuracy question. They are not allocation policies.</p>
+  <p>For the decision, the test applies the three policies to the same held-out forecasts and the same lab table. It reports capacity offered, secondary work served under a stated price, primary latency-limit results from the lab, secondary misses, and how often the later observed peak exceeded the primary allocation. Those decision results are scenario outcomes. They become available only after the forecast has been produced on the trace.</p>
+
+  <footer>
+    <p>The report is due December 9. Slides are due December 4. This page is a team explainer, not a graded deliverable.</p>
+    <p>Edit this file and refresh the browser. The lab audit is <code>python -m gpu_capacity_sharing igniter</code>. The forecast and policy comparison wait on <code>data\alibaba\instance_week_5min</code>, then <code>python -m gpu_capacity_sharing proposal --input data\alibaba\instance_week_5min</code>.</p>
+  </footer>
+</main>
+<script>
+const ROWS = [
+  { primary: 20, secondary: 80, vgg: 28.04963, ssd: 13.23592 },
+  { primary: 40, secondary: 60, vgg: 14.61151, ssd: 15.575 },
+  { primary: 60, secondary: 40, vgg: 10.16797, ssd: 22.87693 },
+  { primary: 80, secondary: 20, vgg: 7.87709, ssd: 40.58994 }
+];
+const SECONDARY_SLO = { 20: 25, 30: 40, 40: 55 };
+const FIXED_SHARE = 20;
+const THRESHOLD = 60;
+const BUFFER = 10;
+
+function bar(label, value, max, klass, target) {
+  const width = Math.max(2, (value / max) * 100);
+  const mark = (target / max) * 100;
+  return `<div class="row">
+    <div>${label}</div>
+    <div class="track">
+      <div class="bar ${klass}" style="width:${width}%"></div>
+      <div class="target" style="left:${mark}%"></div>
+    </div>
+    <div class="ms">${value.toFixed(1)} ms</div>
+  </div>`;
+}
+
+function drawChart(primarySlo) {
+  const secondarySlo = SECONDARY_SLO[primarySlo];
+  document.getElementById("chartIntro").textContent =
+    `The red line is the latency limit in this illustration: ${primarySlo} ms for the primary workload and ${secondarySlo} ms for the secondary workload. Only the primary limit decides whether an allocation can be offered.`;
+  document.getElementById("chart").innerHTML = ROWS.map(row => `
+    <div style="margin-top:14px">
+      <strong>Primary ${row.primary}% · secondary ${row.secondary}%</strong>
+      ${bar("Primary", row.vgg, 45, "vgg", primarySlo)}
+      ${bar("Secondary", row.ssd, 45, "ssd", secondarySlo)}
+    </div>`).join("");
+  document.getElementById("cards").innerHTML = ROWS.map(row => {
+    const primaryOk = row.vgg <= primarySlo;
+    const secondaryOk = row.ssd <= secondarySlo;
+    return `<article>
+      <strong>${row.primary} / ${row.secondary}</strong>
+      <div class="note">Primary ${row.vgg.toFixed(1)} ms · secondary ${row.ssd.toFixed(1)} ms</div>
+      <span class="tag ${primaryOk ? "ok" : "bad"}">Primary ${primaryOk ? "within" : "past"} ${primarySlo} ms</span>
+      <span class="tag ${secondaryOk ? "ok" : "bad"}">Secondary ${secondaryOk ? "within" : "past"} ${secondarySlo} ms</span>
+    </article>`;
+  }).join("");
+}
+
+function eligible(primarySlo) {
+  return ROWS.filter(row => row.vgg <= primarySlo);
+}
+
+function choose(policy, latest, predicted, primarySlo) {
+  const allowed = eligible(primarySlo);
+  if (policy === "exclusive") {
+    return { share: 0, reason: "Nothing is offered. The primary workload keeps the GPU." };
+  }
+  if (policy === "fixed") {
+    if (latest >= THRESHOLD) {
+      return { share: 0, reason: `Latest utilization is at least ${THRESHOLD}%, so the fixed policy offers nothing.` };
+    }
+    const match = allowed.find(row => row.secondary === FIXED_SHARE);
+    if (!match) {
+      return { share: 0, reason: `The predetermined ${FIXED_SHARE}% secondary allocation misses the primary latency limit, so nothing is offered.` };
+    }
+    return { share: FIXED_SHARE, reason: `Latest utilization is below ${THRESHOLD}%, and a ${FIXED_SHARE}% secondary allocation meets the primary latency limit.` };
+  }
+  const covered = predicted + BUFFER;
+  const room = allowed.filter(row => covered <= row.primary);
+  if (!room.length) {
+    return { share: 0, reason: `The forecast plus ${BUFFER} points is ${covered}%, above every tested allocation that meets the primary latency limit. Nothing is offered.` };
+  }
+  const chosen = room.reduce((best, row) => row.secondary > best.secondary ? row : best);
+  return {
+    share: chosen.secondary,
+    reason: `The forecast plus ${BUFFER} points is ${covered}%. The smallest tested primary allocation that covers ${covered}% is ${chosen.primary}%, so the secondary workload is offered ${chosen.secondary}%.`
+  };
+}
+
+function describe(choice, actual, primarySlo) {
+  if (choice.share === 0) {
+    return {
+      headline: "No secondary allocation",
+      detail: "The primary workload keeps 100%. The lab running times are not applied.",
+      later: "The primary workload retains the full GPU."
+    };
+  }
+  const row = ROWS.find(item => item.secondary === choice.share);
+  const secondarySlo = SECONDARY_SLO[primarySlo];
+  const primaryOk = row.vgg <= primarySlo;
+  const secondaryOk = row.ssd <= secondarySlo;
+  const enough = actual <= row.primary;
+  return {
+    headline: `Primary ${row.primary}% · secondary ${row.secondary}%`,
+    detail: `Primary running time ${row.vgg.toFixed(1)} ms ${primaryOk ? "meets" : "misses"} the ${primarySlo} ms latency limit, so the allocation ${primaryOk ? "is" : "is not"} eligible. Secondary running time ${row.ssd.toFixed(1)} ms ${secondaryOk ? "meets" : "misses"} the ${secondarySlo} ms limit. A secondary miss is reported and does not decide eligibility.`,
+    later: enough
+      ? `The later peak of ${actual}% still fits inside the ${row.primary}% primary allocation under the illustration’s mapping.`
+      : `The later peak of ${actual}% is above the ${row.primary}% primary allocation, so the decision did not leave enough headroom under the same mapping.`
+  };
+}
+
+function render() {
+  const primarySlo = Number(document.getElementById("slo").value);
+  const latest = Number(document.getElementById("latest").value);
+  const predicted = Number(document.getElementById("forecast").value);
+  const actual = Number(document.getElementById("actual").value);
+  document.getElementById("latestOut").textContent = latest + "%";
+  document.getElementById("forecastOut").textContent = predicted + "%";
+  document.getElementById("actualOut").textContent = actual + "%";
+  drawChart(primarySlo);
+  const policies = [
+    ["Exclusive allocation", "exclusive"],
+    ["Fixed allocation", "fixed"],
+    ["Forecast allocation", "forecast"]
+  ];
+  document.getElementById("outcomes").innerHTML = policies.map(([name, key]) => {
+    const choice = choose(key, latest, predicted, primarySlo);
+    const told = describe(choice, actual, primarySlo);
+    return `<div class="policy">
+      <h3>${name}</h3>
+      <p class="share">${told.headline}</p>
+      <p class="note">${choice.reason}</p>
+      <p class="note">${told.detail}</p>
+      <p class="note">${told.later}</p>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("controls").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

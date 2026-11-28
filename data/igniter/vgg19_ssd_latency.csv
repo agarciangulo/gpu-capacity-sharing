@@ -1,0 +1,5 @@
+scenario,primary_workload,secondary_workload,primary_share_pct,secondary_share_pct,batch_size,primary_workbook_header,primary_observed_latency_ms,primary_gpulets_latency_ms,primary_igniter_latency_ms,primary_fifth_column,secondary_observed_header,secondary_igniter_latency_ms,secondary_gpulets_latency_ms,secondary_observed_latency_ms,secondary_fifth_column
+1,VGG-19,SSD,20,80,3,SLO,28.04963,28.89197,27.72899,0.275,Observed,13.64733,13.39546,13.23592,0.11411
+2,VGG-19,SSD,40,60,3,SLO,14.61151,14.76361,14.43135,0.28942,Observed,16.75948,15.57127,15.575,0.28466
+3,VGG-19,SSD,60,40,3,SLO,10.16797,10.06638,9.93718,0.21803,Observed,23.08123,23.23062,22.87693,0.48579
+4,VGG-19,SSD,80,20,3,SLO,7.87709,7.99928,7.87996,0.16726,Observed,41.45651,42.38653,40.58994,0.92623
