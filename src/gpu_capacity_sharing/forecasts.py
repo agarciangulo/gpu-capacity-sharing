@@ -120,9 +120,13 @@ def _select_training_series(
     for batch in scanner.to_batches():
         frame = _numeric_columns(batch.to_pandas())
         frame["valid_row"] = _valid_observations(frame).astype(int)
+        # A missing gpu_count marks an empty placeholder row (the weekly trace
+        # repeats some timestamps with all metrics null and samples=1). Those
+        # rows are already excluded as invalid observations; only a reported
+        # allocation other than one GPU counts as an allocation change.
         frame["invalid_allocation"] = (
-            ~np.isfinite(frame["gpu_count"])
-            | ~frame["gpu_count"].between(
+            frame["gpu_count"].notna()
+            & ~frame["gpu_count"].between(
                 1 - GPU_TOLERANCE, 1 + GPU_TOLERANCE
             )
         ).astype(int)

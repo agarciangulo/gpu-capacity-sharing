@@ -17,6 +17,10 @@ Utilization percent and an MPS percent come from different systems. Comparing th
 
 At the 20 ms target, the 20 percent VGG-19 allocation is too slow (about 28 ms). The 40, 60, and 80 percent allocations meet the target. SSD latency at a 20 percent share is about 41 ms, above the 25 ms secondary target, so the fixed 20 percent share can protect VGG-19 and still miss the secondary target.
 
+## Latest results
+
+The full run on the Alibaba weekly trace is written up in [RESULTS.md](RESULTS.md). It covers the forecast evaluation, the policy comparison, both sensitivity runs, and a data fix the trace needed. `artifacts/` is not tracked in git, so that file is where the numbers live.
+
 ## Quick start
 
 Python 3.11 or newer:

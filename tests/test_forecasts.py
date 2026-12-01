@@ -99,6 +99,33 @@ class ParquetPreparationTests(unittest.TestCase):
         self.assertEqual(audit["selected_series"][0]["instance_id"], "instance-a")
         self.assertEqual(set(features["instance_id"]), {"instance-a"})
 
+    def placeholder_row(self, frame, index):
+        """The Alibaba week trace repeats some timestamps with an all-null row and samples=1."""
+        row = frame.loc[[index]].copy()
+        row[["gpu_count", "sm_util", "gpu_mem_util"]] = np.nan
+        row["samples"] = 1
+        return row
+
+    def test_null_placeholder_row_is_not_an_allocation_change(self):
+        frame = telemetry()
+        shorter = telemetry().drop(index=range(5))
+        shorter["instance_id"] = "instance-b"
+        placeholder = self.placeholder_row(frame, 50)
+        features, audit = self.prepare(pd.concat([frame, placeholder, shorter], ignore_index=True))
+        self.assertEqual(audit["selected_series"][0]["instance_id"], "instance-a")
+        self.assertEqual(audit["invalid_selected_rows_removed"], 1)
+        self.assertEqual(audit["ambiguous_duplicate_rows_removed"], 0)
+        self.assertEqual(audit["gaps_or_irregular_intervals"], 0)
+        self.assertTrue(features["time_s"].eq(50 * 300).any())
+
+    def test_real_allocation_change_still_excludes_series(self):
+        frame = telemetry()
+        frame.loc[50, "gpu_count"] = 2.0
+        shorter = telemetry().drop(index=range(5))
+        shorter["instance_id"] = "instance-b"
+        _, audit = self.prepare(pd.concat([frame, shorter], ignore_index=True))
+        self.assertEqual(audit["selected_series"][0]["instance_id"], "instance-b")
+
     def test_zero_sample_window_is_unobserved(self):
         frame = telemetry()
         frame.loc[50, "samples"] = 0
