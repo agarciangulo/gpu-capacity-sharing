@@ -1,0 +1,21 @@
+{
+  "description": "Every raw row (including all-null placeholder rows) for the 20 instance/cluster series the forecast selected from the full Alibaba weekly trace. Columns and values are unchanged.",
+  "file": "instance_week_5min_selected20.parquet",
+  "sha256": "e6e1066869ef1c0366e7a16e6ab7aa2939640dbd1997a3cc26d6e37edffdfc3f",
+  "rows": 39772,
+  "series": 20,
+  "time_s_bounds": [12096000, 12700500],
+  "selection_source": "artifacts/proposal/forecast/forecast_audit.json, selected_series",
+  "extracted_date": "2026-12-03",
+  "verified": "Running `forecast --input` on this file reproduced forecast_predictions.csv and forecast_metrics.csv byte for byte. Only input_path and input_rows_scanned_for_bounds (39,772 instead of 140,906,827) differ in the audit. The time bounds match the full trace, so the train/validation/test boundaries are unchanged.",
+  "limits": "Enough to retrain or change the forecast on these 20 series. Not enough to select different or more instances (RESULTS.md next step 4) or to recount full-trace statistics; those need the full trace below.",
+  "full_trace": {
+    "release": "https://github.com/alibaba/clusterdata/tree/master/cluster-trace-v2026-maas",
+    "download_url": "https://tre-clusterdata.oss-cn-hangzhou.aliyuncs.com/cluster-trace-v2026-maas/data/instance_week_5min.zip",
+    "zip_bytes": 4812189789,
+    "zip_sha256": "d1908de610cda65deeb5fa101ec5b26b1fc793d9d20207cfcd93fb50b90e4eff",
+    "rows": 140906827,
+    "parquet_files": 21,
+    "local_path_when_used": "data/alibaba/instance_week_5min (gitignored)"
+  }
+}

@@ -131,7 +131,7 @@ def main(argv: list[str] | None = None) -> None:
             run_forecast_experiment(args.input, forecast_dir, args.max_instances, args.quantile)
             predictions_path = forecast_dir / "forecast_predictions.csv"
         if predictions_path is None:
-            print("Latency audit written. Pass --input DATA\\alibaba\\instance_week_5min to run the forecast and the three policies.")
+            print("Latency audit written. Pass --input data\\alibaba_selected20\\instance_week_5min_selected20.parquet (or the full data\\alibaba\\instance_week_5min trace) to run the forecast and the three policies.")
             print(f"Results saved to {args.output_dir.resolve()}")
             return
         _run_simulation(predictions_path, args.output_dir, args)

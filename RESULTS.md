@@ -1,6 +1,6 @@
 # Results update: full Alibaba run
 
-This note covers what changed since the repo was published (commit `420607c`): the Alibaba weekly trace was downloaded, a data bug was fixed, and every modelling step in `CURSOR_PLAN.md` was run. `artifacts/` and `data/alibaba/` are gitignored, so the numbers below are the only copy in the repo. To regenerate them, see [Reproduce](#reproduce).
+This note covers what changed since the repo was published (commit `420607c`): the Alibaba weekly trace was downloaded, a data bug was fixed, and every modelling step in `CURSOR_PLAN.md` was run. `artifacts/` and `data/alibaba/` are gitignored, so the numbers below are the only copy of the results in the repo. The raw rows behind the forecast are committed, so the results can be regenerated without the 4.8 GB download; see [Reproduce](#reproduce).
 
 **Status against the plan**
 
@@ -15,6 +15,7 @@ This note covers what changed since the repo was published (commit `420607c`): t
 
 - Source: `instance_week_5min` from [cluster-trace-v2026-maas](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-v2026-maas). 4.8 GB zip, 21 Parquet files, **140,906,827 rows**, one week (168 h) of 5-minute readings.
 - The forecast uses 20 one-GPU instances, picked by the number of usable rows in the training period. Together they come from 12 clusters, and 18 of them still run in the test period.
+- Their raw rows (39,772) are committed as `data/alibaba_selected20/instance_week_5min_selected20.parquet`, with provenance and checksums in the same folder. The full trace is not kept in the repo.
 - Forecast audit for the selected series:
   - 747 invalid rows removed
   - 0 duplicates and 0 gaps
@@ -184,15 +185,15 @@ About half of the forecast policy's capacity comes from idle instances, which an
 
 ## Reproduce
 
-The bug fix in `forecasts.py` is required. Without it, `proposal --input` fails on the real trace.
+No download is needed. `data/alibaba_selected20/instance_week_5min_selected20.parquet` (1 MB, committed) holds every raw row for the 20 selected series, placeholder rows included. Running the commands below on it reproduces `forecast_predictions.csv`, `forecast_metrics.csv`, and the `policy_metrics.csv` and `policy_decisions.csv` of all three runs byte for byte. The time bounds match the full trace, so the split boundaries are unchanged. Only two audit fields differ: the input path, and `input_rows_scanned_for_bounds` (39,772 instead of 140,906,827).
 
 ```bash
 # from the repo root, after pip install -e .
-python -m gpu_capacity_sharing proposal --input data/alibaba/instance_week_5min
+python -m gpu_capacity_sharing proposal --input data/alibaba_selected20/instance_week_5min_selected20.parquet
 P=artifacts/proposal/forecast/forecast_predictions.csv
 python -m gpu_capacity_sharing simulate --predictions $P --primary-slo-ms 30 --output-dir artifacts/proposal_slo_30
 python -m gpu_capacity_sharing simulate --predictions $P --buffer 20 --output-dir artifacts/proposal_buffer_20
 python -m unittest discover -s tests -v
 ```
 
-The forecast step scans all 141M rows and takes several minutes. The zip is 4.8 GB. If the download drops, `curl -C -` resumes it.
+**When the full trace is needed.** You need the full trace to select different or more instances (next step 4) or to recount full-trace figures like the placeholder-row share. The download link, zip size, and SHA-256 are in `data/alibaba_selected20/provenance.json`. Unzip it to `data/alibaba/instance_week_5min` (gitignored) and pass that directory to `--input`. The bug fix in `forecasts.py` is required. Without it, `proposal --input` fails on the real trace. The scan covers all 141M rows and takes several minutes. If the 4.8 GB download drops, `curl -C -` resumes it.

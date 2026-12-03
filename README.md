@@ -19,7 +19,7 @@ At the 20 ms target, the 20 percent VGG-19 allocation is too slow (about 28 ms).
 
 ## Latest results
 
-The full run on the Alibaba weekly trace is written up in [RESULTS.md](RESULTS.md). It covers the forecast evaluation, the policy comparison, both sensitivity runs, and a data fix the trace needed. `artifacts/` is not tracked in git, so that file is where the numbers live.
+The full run on the Alibaba weekly trace is written up in [RESULTS.md](RESULTS.md). It covers the forecast evaluation, the policy comparison, both sensitivity runs, and a data fix the trace needed. `artifacts/` is not tracked in git, so that file is where the numbers live. The commands below regenerate them from the committed data.
 
 ## Quick start
 
@@ -34,13 +34,17 @@ py -3 -m venv .venv
 
 `igniter` needs no download. It writes `artifacts\proposal\sharing_measurements.csv` and `sharing_audit.json`.
 
-The weekly Alibaba file is `instance_week_5min`, about 4.8 GB compressed, from the [cluster-trace-v2026-maas](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-v2026-maas) release. Put the unzipped directory at `data\alibaba\instance_week_5min`. The six-month daily archive is not required. Then run:
+The forecast data is in the repo. `data\alibaba_selected20\instance_week_5min_selected20.parquet` (1 MB) holds every raw row for the 20 series the forecast uses. They come from the weekly Alibaba file `instance_week_5min` in the [cluster-trace-v2026-maas](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-v2026-maas) release. Run:
 
 ```powershell
-.venv\Scripts\python.exe -m gpu_capacity_sharing proposal --input data\alibaba\instance_week_5min
+.venv\Scripts\python.exe -m gpu_capacity_sharing proposal --input data\alibaba_selected20\instance_week_5min_selected20.parquet
 ```
 
-That command audits the latency table, fits the forecast, and scores the three policies on the test split. The forecast scan reads the whole week and can take a while. A completed forecast file can be reused:
+That command audits the latency table, fits the forecast, and scores the three policies on the test split. On this file it reproduces the results in [RESULTS.md](RESULTS.md) exactly.
+
+To pick different or more instances, you need the full trace (about 4.8 GB compressed). Its download link and checksum are in `data\alibaba_selected20\provenance.json`. Put the unzipped directory at `data\alibaba\instance_week_5min` (gitignored) and pass it to `--input`. The six-month daily archive is not required. The scan reads the whole week and can take a while.
+
+A completed forecast file can be reused:
 
 ```powershell
 .venv\Scripts\python.exe -m gpu_capacity_sharing simulate --predictions artifacts\proposal\forecast\forecast_predictions.csv
